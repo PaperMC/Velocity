@@ -341,18 +341,20 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
   public CompletableFuture<Void> handleBackendFinishUpdate(VelocityServerConnection serverConn) {
     final MinecraftConnection smc = serverConn.ensureConnected();
 
-    final String brand = serverConn.getPlayer().getClientBrand();
-    if (brand != null && brandChannel != null) {
-      final ByteBuf buf = Unpooled.buffer();
-      ProtocolUtils.writeString(buf, brand);
-      final PluginMessagePacket brandPacket = new PluginMessagePacket(brandChannel, buf);
-      smc.write(brandPacket);
-    }
+    if (serverConn != serverConn.getPlayer().getConnectedServer()) {
+      final String brand = serverConn.getPlayer().getClientBrand();
+      if (brand != null && brandChannel != null) {
+        final ByteBuf buf = Unpooled.buffer();
+        ProtocolUtils.writeString(buf, brand);
+        final PluginMessagePacket brandPacket = new PluginMessagePacket(brandChannel, buf);
+        smc.write(brandPacket);
+      }
 
-    final byte[] modList = serverConn.getPlayer().getClientModList();
-    if (modList != null) {
-      smc.write(new PluginMessagePacket(PluginMessageUtil.MOD_LIST_CHANNEL,
-          Unpooled.wrappedBuffer(modList)));
+      final byte[] modList = serverConn.getPlayer().getClientModList();
+      if (modList != null) {
+        smc.write(new PluginMessagePacket(PluginMessageUtil.MOD_LIST_CHANNEL,
+            Unpooled.wrappedBuffer(modList)));
+      }
     }
 
     callConfigurationEvent().thenCompose(v -> {
