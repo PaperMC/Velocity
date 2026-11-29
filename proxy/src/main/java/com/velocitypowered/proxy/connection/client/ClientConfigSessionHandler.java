@@ -143,7 +143,8 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
 
       if (serverConn.getConnection() == null) {
         // The backend connection is still being set up; there is nowhere to send this yet.
-        // TODO: Do we queue this instead?
+        // Previously this threw in ensureConnected() and disconnected the player. Queueing
+        // and flushing once the backend reaches configuration would be friendlier to mods.
         logger.warn("Dropping plugin message on {} from {}: backend connection to {} not ready",
             packet.getChannel(), player, serverConn.getServerInfo().getName());
         return true;
