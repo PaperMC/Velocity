@@ -1086,7 +1086,7 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
           resultedAddress = address;
         }
         connection.write(new TransferPacket(
-                resultedAddress.getHostName(), resultedAddress.getPort()));
+            resultedAddress.getHostString(), resultedAddress.getPort()));
       }
     });
   }
