@@ -758,6 +758,7 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
       connectionsByName.put(lowerName, connection);
       connectionsByUuid.put(connection.getUniqueId(), connection);
     }
+    connection.setRegisteredWithProxy(true);
     return true;
   }
 
@@ -769,7 +770,13 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
   public void unregisterConnection(ConnectedPlayer connection) {
     connectionsByName.remove(connection.getUsername().toLowerCase(Locale.US), connection);
     connectionsByUuid.remove(connection.getUniqueId(), connection);
-    connection.disconnected();
+    // A connection that never made it into the registry (e.g. a rejected duplicate login) must
+    // not run disconnect cleanup, but a connection that was replaced in the maps during a
+    // kick-existing-players relogin still must.
+    if (connection.isRegisteredWithProxy()) {
+      connection.setRegisteredWithProxy(false);
+      connection.disconnected();
+    }
 
     if (this.sessionId != null && connectionsByUuid.isEmpty()) {
       synchronized (this.sessionIdLock) {
