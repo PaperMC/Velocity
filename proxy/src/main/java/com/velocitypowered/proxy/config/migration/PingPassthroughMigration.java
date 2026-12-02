@@ -41,6 +41,13 @@ public final class PingPassthroughMigration implements ConfigurationMigration {
   public void migrate(final CommentedFileConfig config, final Logger logger) {
     // Get legacy ping passthrough value
     final Object legacyValue = config.get("ping-passthrough");
+    if (legacyValue instanceof Config) {
+      // A section may also appear under an older stamp, e.g. in a hand-edited file. It is already
+      // in the shape the reader wants, so keep what the user wrote and only fix the stamp.
+      config.set("config-version", "2.9");
+      return;
+    }
+
     final String legacyMode;
     if (legacyValue instanceof Boolean) {
       legacyMode = (Boolean) legacyValue ? "ALL" : "DISABLED";

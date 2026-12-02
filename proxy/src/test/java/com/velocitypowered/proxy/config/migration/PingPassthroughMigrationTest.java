@@ -204,6 +204,28 @@ class PingPassthroughMigrationTest {
   }
 
   @Test
+  void keepsSectionUnderOlderStamp() throws IOException {
+    // The version gate also fires for a hand-edited file that already has the section, and
+    // rewriting it there would throw away the values the user typed.
+    CommentedFileConfig config = openConfig("""
+        config-version = "2.8"
+
+        [ping-passthrough]
+        version = false
+        players = true
+        description = false
+        favicon = false
+        modinfo = false
+        """);
+
+    assertTrue(this.migration.shouldMigrate(config));
+    this.migration.migrate(config, LOGGER);
+
+    assertPassthrough(config, false, true, false, false, false);
+    assertEquals("2.9", config.get("config-version"), "the stamp is normalised on migration");
+  }
+
+  @Test
   void skipsConfigWithoutAnyPassthroughOption() throws IOException {
     CommentedFileConfig config = openConfig("""
         config-version = "2.9"
