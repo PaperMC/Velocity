@@ -17,6 +17,7 @@
 
 package com.velocitypowered.proxy.config.migration;
 
+import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import java.util.Locale;
 import org.apache.logging.log4j.Logger;
@@ -27,14 +28,27 @@ import org.apache.logging.log4j.Logger;
 public final class PingPassthroughMigration implements ConfigurationMigration {
   @Override
   public boolean shouldMigrate(final CommentedFileConfig config) {
-    return configVersion(config) < 2.9;
+    final Object passthrough = config.get("ping-passthrough");
+    // A config stamped with this version (or a higher one, e.g. hand-edited or carried over from a
+    // newer build) can still hold the pre-2.9 value. Leaving it there makes
+    // VelocityConfiguration#read throw a ClassCastException when it hands whatever it finds to
+    // PingPassthroughMode.fromConfig, so migrate whenever the option is not a section.
+    return configVersion(config) < 2.9
+        || (passthrough != null && !(passthrough instanceof Config));
   }
 
   @Override
   public void migrate(final CommentedFileConfig config, final Logger logger) {
     // Get legacy ping passthrough value
-    final String legacyMode = config.getOrElse("ping-passthrough", "DISABLED")
-        .toUpperCase(Locale.ROOT);
+    final Object legacyValue = config.get("ping-passthrough");
+    final String legacyMode;
+    if (legacyValue instanceof Boolean) {
+      legacyMode = (Boolean) legacyValue ? "ALL" : "DISABLED";
+    } else if (legacyValue == null) {
+      legacyMode = "DISABLED";
+    } else {
+      legacyMode = legacyValue.toString().toUpperCase(Locale.ROOT);
+    }
     boolean version = false;
     boolean players = false;
     boolean description = false;
@@ -56,7 +70,15 @@ public final class PingPassthroughMigration implements ConfigurationMigration {
       case "MODS":
         modinfo = true;
         break;
-      default: // DISABLED
+      case "DISABLED":
+        break;
+      default:
+        if (legacyValue != null) {
+          logger.warn("Unknown value '{}' for the legacy ping-passthrough option, defaulting to"
+              + " DISABLED. The option has been replaced by the ping-passthrough.sub-options"
+              + " (version, players, description, favicon, modinfo); please reconfigure it.",
+              legacyValue);
+        }
         break;
     }
 
