@@ -758,6 +758,7 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
       connectionsByName.put(lowerName, connection);
       connectionsByUuid.put(connection.getUniqueId(), connection);
     }
+    connection.setRegisteredWithProxy(true);
     return true;
   }
 
@@ -769,7 +770,14 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
   public void unregisterConnection(ConnectedPlayer connection) {
     connectionsByName.remove(connection.getUsername().toLowerCase(Locale.US), connection);
     connectionsByUuid.remove(connection.getUniqueId(), connection);
-    connection.disconnected();
+    // Disconnect cleanup belongs to a connection that actually entered the registry. Whether the
+    // removals above found anything is not the signal: during a kick-existing-players relogin the
+    // newcomer overwrites both entries before the connection it replaced is torn down, so the old
+    // player removes nothing yet still has boss bars to release.
+    if (connection.isRegisteredWithProxy()) {
+      connection.setRegisteredWithProxy(false);
+      connection.disconnected();
+    }
 
     if (this.sessionId != null && connectionsByUuid.isEmpty()) {
       synchronized (this.sessionIdLock) {
