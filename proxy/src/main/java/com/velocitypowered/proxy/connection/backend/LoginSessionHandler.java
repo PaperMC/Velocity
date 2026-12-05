@@ -33,6 +33,7 @@ import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
 import com.velocitypowered.proxy.connection.util.ConnectionRequestResults;
 import com.velocitypowered.proxy.connection.util.ConnectionRequestResults.Impl;
 import com.velocitypowered.proxy.protocol.StateRegistry;
+import com.velocitypowered.proxy.protocol.packet.ClientboundApplyOptionsPacket;
 import com.velocitypowered.proxy.protocol.packet.ClientboundCookieRequestPacket;
 import com.velocitypowered.proxy.protocol.packet.ClientboundStoreCookiePacket;
 import com.velocitypowered.proxy.protocol.packet.ConnectionOptions;
@@ -42,6 +43,7 @@ import com.velocitypowered.proxy.protocol.packet.LoginAcknowledgedPacket;
 import com.velocitypowered.proxy.protocol.packet.LoginPluginMessagePacket;
 import com.velocitypowered.proxy.protocol.packet.LoginPluginResponsePacket;
 import com.velocitypowered.proxy.protocol.packet.ServerLoginSuccessPacket;
+import com.velocitypowered.proxy.protocol.packet.ServerboundOptionsAppliedPacket;
 import com.velocitypowered.proxy.protocol.packet.SetCompressionPacket;
 import com.velocitypowered.proxy.util.except.QuietRuntimeException;
 import io.netty.buffer.ByteBuf;
@@ -145,6 +147,24 @@ public class LoginSessionHandler implements MinecraftSessionHandler {
       pendingCompressionThreshold = packet.getThreshold();
     } else {
       smc.setCompressionThreshold(packet.getThreshold());
+    }
+    return true;
+  }
+
+  @Override
+  public boolean handle(ClientboundApplyOptionsPacket packet) {
+    if (ConnectionOptions.isEncryption(packet.getOptions())) {
+      throw new IllegalStateException("Backend server is online-mode!");
+    }
+
+    MinecraftConnection smc = serverConn.ensureConnected();
+    smc.write(ServerboundOptionsAppliedPacket.INSTANCE);
+    if (ConnectionOptions.isCompression(packet.getOptions())) {
+      if (pendingCompressionThreshold < 0) {
+        throw new QuietRuntimeException("Backend server asked for compression in ApplyOptions"
+            + " without sending a compression threshold first");
+      }
+      smc.setCompressionThreshold(pendingCompressionThreshold);
     }
     return true;
   }
