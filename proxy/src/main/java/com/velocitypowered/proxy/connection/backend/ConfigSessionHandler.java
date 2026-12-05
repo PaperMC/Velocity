@@ -328,7 +328,8 @@ public class ConfigSessionHandler implements MinecraftSessionHandler {
                   resultedAddress = originalAddress;
                 }
                 serverConn.getPlayer().getConnection().write(new TransferPacket(
-                    resultedAddress.getHostString(), resultedAddress.getPort()));
+                    resultedAddress.getHostString(), resultedAddress.getPort(),
+                    packet.properties()));
               }
             }, serverConn.ensureConnected().eventLoop());
     return true;

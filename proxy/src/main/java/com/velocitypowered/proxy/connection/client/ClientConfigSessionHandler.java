@@ -133,10 +133,21 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
       brandChannel = packet.getChannel();
       // Client sends `minecraft:brand` packet immediately after Login,
       // but at this time the backend server may not be ready
+    } else if (PluginMessageUtil.isModList(packet)) {
+      // 26.4+ clients send `minecraft:mod_list` right after the brand, once per session.
+      player.setClientModList(ByteBufUtil.getBytes(packet.content()));
     } else if (BungeeCordMessageResponder.isBungeeCordMessage(packet)) {
       return true;
     } else if (serverConn != null) {
       ChannelIdentifier id = this.server.getChannelRegistrar().getFromId(packet.getChannel());
+
+      if (serverConn.getConnection() == null) {
+        // The backend connection is still being set up; there is nowhere to send this yet.
+        // Queueing and flushing once the backend reaches configuration would be friendlier to mods.
+        logger.warn("Dropping plugin message on {} from {}: backend connection to {} not ready",
+            packet.getChannel(), player, serverConn.getServerInfo().getName());
+        return true;
+      }
 
       if (id == null) {
         serverConn.ensureConnected().write(packet.retain());
@@ -330,12 +341,20 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
   public CompletableFuture<Void> handleBackendFinishUpdate(VelocityServerConnection serverConn) {
     final MinecraftConnection smc = serverConn.ensureConnected();
 
-    final String brand = serverConn.getPlayer().getClientBrand();
-    if (brand != null && brandChannel != null) {
-      final ByteBuf buf = Unpooled.buffer();
-      ProtocolUtils.writeString(buf, brand);
-      final PluginMessagePacket brandPacket = new PluginMessagePacket(brandChannel, buf);
-      smc.write(brandPacket);
+    if (serverConn != serverConn.getPlayer().getConnectedServer()) {
+      final String brand = serverConn.getPlayer().getClientBrand();
+      if (brand != null && brandChannel != null) {
+        final ByteBuf buf = Unpooled.buffer();
+        ProtocolUtils.writeString(buf, brand);
+        final PluginMessagePacket brandPacket = new PluginMessagePacket(brandChannel, buf);
+        smc.write(brandPacket);
+      }
+
+      final byte[] modList = serverConn.getPlayer().getClientModList();
+      if (modList != null) {
+        smc.write(new PluginMessagePacket(PluginMessageUtil.MOD_LIST_CHANNEL,
+            Unpooled.wrappedBuffer(modList)));
+      }
     }
 
     callConfigurationEvent().thenCompose(v -> {
