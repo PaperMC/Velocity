@@ -18,7 +18,6 @@
 package com.velocitypowered.proxy.tablist;
 
 import com.google.common.base.Preconditions;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.velocitypowered.api.network.ProtocolVersion;
 import com.velocitypowered.api.proxy.Player;
@@ -221,13 +220,19 @@ public class VelocityTabList implements InternalTabList {
 
   @Override
   public Set<TabListEntry> removeEntries(Iterable<UUID> entries) {
-    this.connection.write(new RemovePlayerInfoPacket(Lists.newArrayList(entries)));
+    Preconditions.checkNotNull(entries, "entries");
     final Set<TabListEntry> removed = new HashSet<>();
+    final List<UUID> removedIds = new ArrayList<>();
     for (UUID entry : entries) {
+      Preconditions.checkNotNull(entry, "uuid");
       final TabListEntry removedEntry = this.entries.remove(entry);
       if (removedEntry != null) {
         removed.add(removedEntry);
+        removedIds.add(entry);
       }
+    }
+    if (!removedIds.isEmpty()) {
+      this.connection.write(new RemovePlayerInfoPacket(removedIds));
     }
     return removed;
   }
