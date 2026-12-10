@@ -108,9 +108,10 @@ public final class VelocityConsole implements ConsoleCommandSource {
   }
 
   /**
-   * Prints log output to the console, then reads commands until the proxy shuts down.
+   * Opens the console and prints log output to it from now on. Should be called before
+   * the first log line.
    */
-  public void start() {
+  public void open() {
     final PearlConsole console = PearlConsole.builder()
         .logger(componentLogger)
         .commands(this::processInput)
@@ -125,6 +126,16 @@ public final class VelocityConsole implements ConsoleCommandSource {
         .build();
     this.console = console;
     PearlConsoleAppender.attach(console);
+  }
+
+  /**
+   * Reads commands until the proxy shuts down.
+   */
+  public void start() {
+    final @Nullable PearlConsole console = this.console;
+    if (console == null) {
+      throw new IllegalStateException("The console must be opened before it is started");
+    }
     console.run();
   }
 
