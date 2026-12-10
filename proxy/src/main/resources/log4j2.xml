@@ -19,21 +19,21 @@
 <!-- Disable shutdown hook, because we have our own -->
 <Configuration status="warn" shutdownHook="disable">
   <Appenders>
-    <TerminalConsole name="TerminalConsole">
+    <PearlConsole name="TerminalConsole">
       <PatternLayout>
-        <LoggerNamePatternSelector
-          defaultPattern="%highlightError{[%d{HH:mm:ss} %level] [%logger]: %msg%n%xEx}">
+        <PearlLoggerNamePatternSelector
+          defaultPattern="%pearlHighlight{[%d{HH:mm:ss} %level] [%logger]: %msg%n%xEx}">
           <!-- Velocity doesn't need a prefix -->
           <PatternMatch key="com.velocitypowered."
-            pattern="%highlightError{[%d{HH:mm:ss} %level]: %msg%n%xEx}"/>
-        </LoggerNamePatternSelector>
+            pattern="%pearlHighlight{[%d{HH:mm:ss} %level]: %msg%n%xEx}"/>
+        </PearlLoggerNamePatternSelector>
       </PatternLayout>
-    </TerminalConsole>
+    </PearlConsole>
     <RollingRandomAccessFile name="File" fileName="logs/latest.log"
       filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz"
       immediateFlush="false">
       <PatternLayout
-        pattern="[%d{HH:mm:ss}] [%t/%level] [%logger]: %stripAnsi{%msg}%n"/>
+        pattern="[%d{HH:mm:ss}] [%t/%level] [%logger]: %pearlStripAnsi{%msg}%n"/>
       <Policies>
         <TimeBasedTriggeringPolicy/>
         <OnStartupTriggeringPolicy/>
