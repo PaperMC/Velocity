@@ -55,7 +55,7 @@ netty-transport-native-epoll = { module = "io.netty:netty-transport-native-epoll
 netty-transport-native-kqueue = { module = "io.netty:netty-transport-native-kqueue", version.ref = "netty" }
 netty-transport-native-iouring = { module = "io.netty:netty-transport-native-io_uring", version.ref = "netty" }
 nightconfig = "com.electronwill.night-config:toml:3.9.0"
-pearl-bom = "io.papermc.pearl:pearl-bom:0.0.1"
+pearl-bom = "io.papermc.pearl:pearl-bom:0.0.2"
 pearl-console-log4j = { module = "io.papermc.pearl:pearl-console-log4j" }
 slf4j = "org.slf4j:slf4j-api:2.0.20"
 snakeyaml = "org.yaml:snakeyaml:2.7"
