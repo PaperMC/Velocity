@@ -26,16 +26,17 @@ import com.electronwill.nightconfig.core.Config;
  * @param description Whether the description should be passed through.
  * @param favicon     Whether the favicon should be passed through.
  * @param modinfo     Whether the modinfo should be passed through.
+ * @param contact     Wether the contact should be passed through.
  */
 public record PingPassthroughMode(boolean version, boolean players,
-    boolean description, boolean favicon, boolean modinfo) {
+    boolean description, boolean favicon, boolean modinfo, boolean contact) {
   public static final PingPassthroughMode DEFAULT = new PingPassthroughMode();
   
   /**
    * Creates a default PingPassthroughMode.
    */
   private PingPassthroughMode() {
-    this(false, false, false, false, false);
+    this(false, false, false, false, false, false);
   }
 
   /**
@@ -54,11 +55,12 @@ public record PingPassthroughMode(boolean version, boolean players,
         config.getOrElse("players", DEFAULT.players()),
         config.getOrElse("description", DEFAULT.description()),
         config.getOrElse("favicon", DEFAULT.favicon()),
-        config.getOrElse("modinfo", DEFAULT.modinfo()));
+        config.getOrElse("modinfo", DEFAULT.modinfo()),
+        config.getOrElse("contact", DEFAULT.contact));
   }
 
   public boolean enabled() {
     return this.version || this.players || this.description || this.favicon
-        || this.modinfo;
+        || this.modinfo || this.contact;
   }
 }
