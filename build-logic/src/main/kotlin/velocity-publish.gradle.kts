@@ -8,7 +8,7 @@ extensions.configure<PublishingExtension> {
         maven {
             credentials(PasswordCredentials::class.java)
 
-            name = if (version.toString().endsWith("SNAPSHOT")) "paperSnapshots" else "paper" // "paper" is seemingly not defined
+            name = if (version.toString().endsWith("SNAPSHOT")) "paperSnapshots" else "paperReleases"
             val base = "https://artifactory.papermc.io/artifactory"
             val releasesRepoUrl = "$base/releases/"
             val snapshotsRepoUrl = "$base/snapshots/"
