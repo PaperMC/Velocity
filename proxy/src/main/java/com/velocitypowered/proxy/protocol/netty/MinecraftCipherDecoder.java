@@ -18,27 +18,27 @@
 package com.velocitypowered.proxy.protocol.netty;
 
 import com.google.common.base.Preconditions;
-import com.velocitypowered.natives.encryption.VelocityCipher;
-import com.velocitypowered.natives.util.MoreByteBufUtils;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToMessageDecoder;
+import io.papermc.crumple.CrumpleBuffers;
+import io.papermc.crumple.encryption.CrumpleCipher;
 import java.util.List;
 
 /**
- * Handler for decrypting Minecraft packets.
+ * Decrypts Minecraft protocol packets using {@link CrumpleCipher}.
  */
 public class MinecraftCipherDecoder extends MessageToMessageDecoder<ByteBuf> {
 
-  private final VelocityCipher cipher;
+  private final CrumpleCipher cipher;
 
-  public MinecraftCipherDecoder(VelocityCipher cipher) {
+  public MinecraftCipherDecoder(CrumpleCipher cipher) {
     this.cipher = Preconditions.checkNotNull(cipher, "cipher");
   }
 
   @Override
   protected void decode(ChannelHandlerContext ctx, ByteBuf in, List<Object> out) throws Exception {
-    ByteBuf compatible = MoreByteBufUtils.ensureCompatible(ctx.alloc(), cipher, in).slice();
+    ByteBuf compatible = CrumpleBuffers.ensureCompatible(ctx.alloc(), cipher, in).slice();
     try {
       cipher.process(compatible);
       out.add(compatible);

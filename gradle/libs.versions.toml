@@ -11,6 +11,7 @@ shadow = "com.gradleup.shadow:9.6.1"
 spotless = "com.diffplug.spotless:8.12.0"
 
 [libraries]
+crumple = "io.papermc.crumple:crumple:1.0.0-SNAPSHOT"
 adventure-bom = "net.kyori:adventure-bom:5.2.0"
 adventure-text-serializer-json-legacy-impl = "net.kyori:adventure-text-serializer-json-legacy-impl:5.2.0"
 asm = "org.ow2.asm:asm:9.11.1"
