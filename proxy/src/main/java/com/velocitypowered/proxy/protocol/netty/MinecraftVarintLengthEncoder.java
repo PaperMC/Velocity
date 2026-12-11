@@ -17,13 +17,13 @@
 
 package com.velocitypowered.proxy.protocol.netty;
 
-import com.velocitypowered.natives.encryption.JavaVelocityCipher;
-import com.velocitypowered.natives.util.Natives;
 import com.velocitypowered.proxy.protocol.ProtocolUtils;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToMessageEncoder;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.CrumpleBuffers;
 import java.util.List;
 
 /**
@@ -34,8 +34,6 @@ public class MinecraftVarintLengthEncoder extends MessageToMessageEncoder<ByteBu
 
   public static final MinecraftVarintLengthEncoder INSTANCE = new MinecraftVarintLengthEncoder();
 
-  static final boolean IS_JAVA_CIPHER = Natives.cipher.get() == JavaVelocityCipher.FACTORY;
-
   private MinecraftVarintLengthEncoder() {
   }
 
@@ -45,9 +43,7 @@ public class MinecraftVarintLengthEncoder extends MessageToMessageEncoder<ByteBu
     final int length = buf.readableBytes();
     final int varintLength = ProtocolUtils.varIntBytes(length);
 
-    final ByteBuf lenBuf = IS_JAVA_CIPHER
-        ? ctx.alloc().heapBuffer(varintLength)
-        : ctx.alloc().directBuffer(varintLength);
+    final ByteBuf lenBuf = CrumpleBuffers.preferredBuffer(ctx.alloc(), Crumple.cipher(), varintLength);
 
     ProtocolUtils.writeVarInt(lenBuf, length);
     list.add(lenBuf);

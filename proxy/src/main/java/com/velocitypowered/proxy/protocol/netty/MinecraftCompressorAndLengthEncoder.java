@@ -17,25 +17,24 @@
 
 package com.velocitypowered.proxy.protocol.netty;
 
-import static com.velocitypowered.proxy.protocol.netty.MinecraftVarintLengthEncoder.IS_JAVA_CIPHER;
-
-import com.velocitypowered.natives.compression.VelocityCompressor;
-import com.velocitypowered.natives.util.MoreByteBufUtils;
 import com.velocitypowered.proxy.protocol.ProtocolUtils;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.CrumpleBuffers;
+import io.papermc.crumple.compression.CrumpleCompressor;
 import java.util.zip.DataFormatException;
 
 /**
- * Handler for compressing Minecraft packets.
+ * Handler for compressing Minecraft packets using {@link CrumpleCompressor}.
  */
 public class MinecraftCompressorAndLengthEncoder extends MessageToByteEncoder<ByteBuf> {
 
   private int threshold;
-  private final VelocityCompressor compressor;
+  private final CrumpleCompressor compressor;
 
-  public MinecraftCompressorAndLengthEncoder(int threshold, VelocityCompressor compressor) {
+  public MinecraftCompressorAndLengthEncoder(int threshold, CrumpleCompressor compressor) {
     this.threshold = threshold;
     this.compressor = compressor;
   }
@@ -59,7 +58,7 @@ public class MinecraftCompressorAndLengthEncoder extends MessageToByteEncoder<By
 
     out.writeMedium(0); // Reserve the packet length
     ProtocolUtils.writeVarInt(out, uncompressed);
-    ByteBuf compatibleIn = MoreByteBufUtils.ensureCompatible(ctx.alloc(), compressor, msg);
+    ByteBuf compatibleIn = CrumpleBuffers.ensureCompatible(ctx.alloc(), compressor, msg);
 
     int startCompressed = out.writerIndex();
     try {
@@ -83,14 +82,12 @@ public class MinecraftCompressorAndLengthEncoder extends MessageToByteEncoder<By
     if (uncompressed < threshold) {
       int finalBufferSize = uncompressed + 1;
       finalBufferSize += ProtocolUtils.varIntBytes(finalBufferSize);
-      return IS_JAVA_CIPHER
-          ? ctx.alloc().heapBuffer(finalBufferSize)
-          : ctx.alloc().directBuffer(finalBufferSize);
+      return CrumpleBuffers.preferredBuffer(ctx.alloc(), Crumple.cipher(), finalBufferSize);
     }
 
     // (maximum data length after compression) + packet length varint + uncompressed data varint
     int initialBufferSize = (uncompressed - 1) + 3 + ProtocolUtils.varIntBytes(uncompressed);
-    return MoreByteBufUtils.preferredBuffer(ctx.alloc(), compressor, initialBufferSize);
+    return CrumpleBuffers.preferredBuffer(ctx.alloc(), compressor, initialBufferSize);
   }
 
   @Override

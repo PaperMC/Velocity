@@ -32,8 +32,8 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.config.ProxyConfig;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.util.ProxyVersion;
-import com.velocitypowered.natives.util.Natives;
 import com.velocitypowered.proxy.network.TransportType;
+import io.papermc.crumple.Crumple;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -110,8 +110,8 @@ public enum InformationUtils {
 
     JsonObject listenerInfo = new JsonObject();
     listenerInfo.addProperty("listenerType", TransportType.bestType().toString());
-    listenerInfo.addProperty("compression", Natives.compress.getLoadedVariant());
-    listenerInfo.addProperty("encryption", Natives.cipher.getLoadedVariant());
+    listenerInfo.addProperty("compression", Crumple.compress().name());
+    listenerInfo.addProperty("encryption", Crumple.cipher().name());
 
     envInfo.add("listener", listenerInfo);
 

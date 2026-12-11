@@ -23,15 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.velocitypowered.natives.encryption.JavaVelocityCipher;
-import com.velocitypowered.natives.encryption.VelocityCipher;
-import com.velocitypowered.natives.encryption.VelocityCipherFactory;
-import com.velocitypowered.natives.util.BufferPreference;
-import com.velocitypowered.natives.util.Natives;
+import com.velocitypowered.proxy.CrumpleTestSupport;
 import com.velocitypowered.proxy.crypto.SessionKeyExchange.SessionKeys;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import io.papermc.crumple.BufferPreference;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.encryption.CrumpleCipher;
+import io.papermc.crumple.encryption.CrumpleCipherFactory;
+import io.papermc.crumple.encryption.JavaCrumpleCipher;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -43,6 +44,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Random;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +59,11 @@ class SessionKeyExchangeTest {
   private final SecureRandom random = new SecureRandom();
   private KeyPair serverPair;
   private KeyPair clientPair;
+
+  @BeforeAll
+  static void setUpCrumple() {
+    CrumpleTestSupport.load();
+  }
 
   @BeforeEach
   void setUp() {
@@ -103,8 +110,8 @@ class SessionKeyExchangeTest {
     assertEquals("AES", keys.clientToServer().getAlgorithm());
     assertEquals(16, keys.serverToClient().getEncoded().length);
     assertEquals(16, keys.clientToServer().getEncoded().length);
-    assertEquals(VelocityCipherFactory.IV_LENGTH, keys.serverToClientIv().length);
-    assertEquals(VelocityCipherFactory.IV_LENGTH, keys.clientToServerIv().length);
+    assertEquals(CrumpleCipherFactory.IV_LENGTH, keys.serverToClientIv().length);
+    assertEquals(CrumpleCipherFactory.IV_LENGTH, keys.clientToServerIv().length);
     assertEquals(32, keys.integrityDigest().length);
     // 25 bytes of HMAC in base32hex
     assertEquals(40, keys.serverId().length());
@@ -185,8 +192,8 @@ class SessionKeyExchangeTest {
     assertEquals(v.clientToServerIv(), HEX.formatHex(keys.clientToServerIv()));
 
     // the proxy's ciphers (Java and whatever natives this host loaded) against vanilla's bytes
-    for (VelocityCipherFactory factory
-        : new VelocityCipherFactory[] {JavaVelocityCipher.FACTORY, Natives.cipher.get()}) {
+    for (CrumpleCipherFactory factory
+        : new CrumpleCipherFactory[] {JavaCrumpleCipher.FACTORY, Crumple.cipher().factory()}) {
       assertEquals(v.serverToClientCiphertext(), HEX.formatHex(process(
           factory.forEncryption(keys.serverToClient(), keys.serverToClientIv()),
           VANILLA_PLAINTEXT)), "encrypt with " + factory);
@@ -234,17 +241,17 @@ class SessionKeyExchangeTest {
 
   @Test
   void sessionKeysWorkWithJavaCipher() throws GeneralSecurityException {
-    assertCiphersWork(JavaVelocityCipher.FACTORY, JavaVelocityCipher.FACTORY);
+    assertCiphersWork(JavaCrumpleCipher.FACTORY, JavaCrumpleCipher.FACTORY);
   }
 
   @Test
   void sessionKeysWorkWithLoadedCipher() throws GeneralSecurityException {
     // whatever this host loaded (native if available), against the Java cipher on the other end
-    assertCiphersWork(Natives.cipher.get(), JavaVelocityCipher.FACTORY);
+    assertCiphersWork(Crumple.cipher().factory(), JavaCrumpleCipher.FACTORY);
   }
 
   // `proxy` is the factory the proxy uses, `client` stands in for the client's cipher
-  private void assertCiphersWork(VelocityCipherFactory proxy, VelocityCipherFactory client)
+  private void assertCiphersWork(CrumpleCipherFactory proxy, CrumpleCipherFactory client)
       throws GeneralSecurityException {
     SessionKeys keys = derive(serverPair, clientPair, SALT);
     byte[] data = new byte[4096];
@@ -267,7 +274,7 @@ class SessionKeyExchangeTest {
     assertFalse(Arrays.equals(outbound, inbound));
   }
 
-  private static byte[] process(VelocityCipher cipher, byte[] data) {
+  private static byte[] process(CrumpleCipher cipher, byte[] data) {
     BufferPreference preference = cipher.preferredBufferType();
     ByteBuf buf = preference == BufferPreference.DIRECT_REQUIRED
         || preference == BufferPreference.DIRECT_PREFERRED

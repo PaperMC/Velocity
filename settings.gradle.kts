@@ -24,7 +24,6 @@ rootProject.name = "velocity"
 
 sequenceOf(
     "api",
-    "native",
     "proxy",
 ).forEach {
     val project = ":velocity-$it"
