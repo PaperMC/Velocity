@@ -82,7 +82,7 @@ public final class ServerPing {
     return Optional.ofNullable(modinfo);
   }
 
-  public Optional<String> getContact(){
+  public Optional<String> getContact() {
     return Optional.ofNullable(contact);
   }
 

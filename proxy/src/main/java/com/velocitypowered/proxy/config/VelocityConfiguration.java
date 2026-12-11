@@ -43,7 +43,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
-import java.util.*;
+import java.util.Map;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.HashMap;
+import java.util.Locale;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -456,7 +461,7 @@ public class VelocityConfiguration implements ProxyConfig {
     return packetLimiterConfig;
   }
 
-  public String getContact(){
+  public String getContact() {
     return contact;
   }
 
