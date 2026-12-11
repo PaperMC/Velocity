@@ -33,10 +33,11 @@ public final class ServerPing {
   private final @Nullable Component description;
   private final @Nullable Favicon favicon;
   private final @Nullable ModInfo modinfo;
+  private final @Nullable String contact;
 
   public ServerPing(Version version, @Nullable Players players,
-      Component description, @Nullable Favicon favicon) {
-    this(version, players, description, favicon, ModInfo.DEFAULT);
+      Component description, @Nullable Favicon favicon, String contact) {
+    this(version, players, description, favicon, ModInfo.DEFAULT, contact);
   }
 
   /**
@@ -47,15 +48,17 @@ public final class ServerPing {
    * @param description the MOTD for the server
    * @param favicon the server's favicon
    * @param modinfo the mods this server runs
+   * @param contact the contact field
    */
   public ServerPing(Version version, @Nullable Players players,
                     Component description, @Nullable Favicon favicon,
-                    @Nullable ModInfo modinfo) {
+                    @Nullable ModInfo modinfo, @Nullable String contact) {
     this.version = Preconditions.checkNotNull(version, "version");
     this.players = players;
     this.description = Preconditions.checkNotNull(description, "description");
     this.favicon = favicon;
     this.modinfo = modinfo;
+    this.contact = contact;
   }
 
   public Version getVersion() {
@@ -79,6 +82,10 @@ public final class ServerPing {
     return Optional.ofNullable(modinfo);
   }
 
+  public Optional<String> getContact(){
+    return Optional.ofNullable(contact);
+  }
+
   @Override
   public String toString() {
     return "ServerPing{"
@@ -87,6 +94,7 @@ public final class ServerPing {
         + ", description=" + description
         + ", favicon=" + favicon
         + ", modinfo=" + modinfo
+        + ", contact=" + contact
         + '}';
   }
 
@@ -103,12 +111,13 @@ public final class ServerPing {
         && Objects.equals(players, ping.players)
         && Objects.equals(description, ping.description)
         && Objects.equals(favicon, ping.favicon)
-        && Objects.equals(modinfo, ping.modinfo);
+        && Objects.equals(modinfo, ping.modinfo)
+        && Objects.equals(contact, ping.contact);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(version, players, description, favicon, modinfo);
+    return Objects.hash(version, players, description, favicon, modinfo, contact);
   }
 
   /**
@@ -136,6 +145,7 @@ public final class ServerPing {
       builder.modType = modinfo.getType();
       builder.mods.addAll(modinfo.getMods());
     }
+    builder.contact = contact;
     return builder;
   }
 
@@ -158,6 +168,7 @@ public final class ServerPing {
     private @Nullable Favicon favicon;
     private boolean nullOutPlayers;
     private boolean nullOutModinfo;
+    private @Nullable String contact;
 
     private Builder() {
 
@@ -329,6 +340,17 @@ public final class ServerPing {
     }
 
     /**
+     * Uses the {@code contact} string in the response.
+     *
+     * @param contact the contact info to set
+     * @return this builder, for chaining
+     */
+    public Builder contact(@Nullable String contact) {
+      this.contact = contact;
+      return this;
+    }
+
+    /**
      * Uses the information from this builder to create a new {@link ServerPing} instance. The
      * builder can be re-used after this event has been called.
      *
@@ -343,7 +365,7 @@ public final class ServerPing {
       }
       return new ServerPing(version,
           nullOutPlayers ? null : new Players(onlinePlayers, maximumPlayers, samplePlayers),
-          description, favicon, nullOutModinfo ? null : new ModInfo(modType, mods));
+          description, favicon, nullOutModinfo ? null : new ModInfo(modType, mods), contact);
     }
 
     public Version getVersion() {
