@@ -28,10 +28,6 @@ import static com.velocitypowered.proxy.network.Connections.MINECRAFT_ENCODER;
 
 import com.google.common.base.Preconditions;
 import com.velocitypowered.api.network.ProtocolVersion;
-import com.velocitypowered.natives.compression.VelocityCompressor;
-import com.velocitypowered.natives.encryption.VelocityCipher;
-import com.velocitypowered.natives.encryption.VelocityCipherFactory;
-import com.velocitypowered.natives.util.Natives;
 import com.velocitypowered.proxy.VelocityServer;
 import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
 import com.velocitypowered.proxy.connection.client.HandshakeSessionHandler;
@@ -67,6 +63,10 @@ import io.netty.channel.EventLoop;
 import io.netty.handler.codec.haproxy.HAProxyMessage;
 import io.netty.handler.timeout.ReadTimeoutException;
 import io.netty.util.ReferenceCountUtil;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.compression.CrumpleCompressor;
+import io.papermc.crumple.encryption.CrumpleCipher;
+import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.security.GeneralSecurityException;
@@ -594,7 +594,7 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
         encoder.setThreshold(threshold);
       } else {
         int level = server.getConfiguration().getCompressionLevel();
-        VelocityCompressor compressor = Natives.compress.get().create(level);
+        CrumpleCompressor compressor = Crumple.compress().factory().create(level);
         final MinecraftDecoder minecraftDecoder = (MinecraftDecoder) channel.pipeline().get(MINECRAFT_DECODER);
 
         encoder = new MinecraftCompressorAndLengthEncoder(threshold, compressor);
@@ -629,10 +629,10 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
 
     SecretKey key = new SecretKeySpec(secret, "AES");
 
-    VelocityCipherFactory factory = Natives.cipher.get();
+    CrumpleCipherFactory factory = Crumple.cipher().factory();
     // Minecraft 26.3 and older use the key as the IV, which is insecure but required.
-    VelocityCipher decryptionCipher = factory.forDecryptionInsecure(key);
-    VelocityCipher encryptionCipher = factory.forEncryptionInsecure(key);
+    CrumpleCipher decryptionCipher = factory.forDecryption(key, key.getEncoded());
+    CrumpleCipher encryptionCipher = factory.forEncryption(key, key.getEncoded());
     channel.pipeline()
         .addBefore(FRAME_DECODER, CIPHER_DECODER, new MinecraftCipherDecoder(decryptionCipher));
     channel.pipeline()
@@ -652,10 +652,10 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
     ensureOpen();
     ensureInEventLoop();
 
-    VelocityCipherFactory factory = Natives.cipher.get();
-    VelocityCipher decryptionCipher =
+    CrumpleCipherFactory factory = Crumple.cipher().factory();
+    CrumpleCipher decryptionCipher =
         factory.forDecryption(keys.clientToServer(), keys.clientToServerIv());
-    VelocityCipher encryptionCipher =
+    CrumpleCipher encryptionCipher =
         factory.forEncryption(keys.serverToClient(), keys.serverToClientIv());
     channel.pipeline()
         .addBefore(FRAME_DECODER, CIPHER_DECODER, new MinecraftCipherDecoder(decryptionCipher));
