@@ -79,7 +79,6 @@ fill {
 
 dependencies {
     implementation(project(":velocity-api"))
-    implementation(project(":velocity-native"))
 
     implementation(libs.bundles.log4j)
     implementation(libs.kyori.ansi)
