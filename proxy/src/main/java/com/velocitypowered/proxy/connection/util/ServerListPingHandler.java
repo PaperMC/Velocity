@@ -96,46 +96,59 @@ public class ServerListPingHandler {
       }
       VelocityRegisteredServer vrs = (VelocityRegisteredServer) rs.get();
       pings.add(vrs.ping(connection.getConnection().eventLoop(), PingOptions.builder()
-          .version(responseProtocolVersion).virtualHost(virtualHostStr).build()));
+              .version(responseProtocolVersion).virtualHost(virtualHostStr).build()));
     }
     if (pings.isEmpty()) {
       return CompletableFuture.completedFuture(fallback);
     }
+
     CompletableFuture<List<ServerPing>> pingResponses = CompletableFutures.successfulAsList(pings,
         (ex) -> fallback);
+
+    // Return early if ping passthrough is not enabled
     if (!mode.enabled()) {
       return CompletableFuture.completedFuture(fallback);
     }
+
     return pingResponses.thenApply(responses -> {
+      // Find the first non-fallback
       for (ServerPing response : responses) {
         if (response == fallback) {
           continue;
         }
+
         ServerPing.Version version;
         if (mode.version()) {
           version = response.getVersion();
         } else {
           version = fallback.getVersion();
         }
+
         ServerPing.Players players;
         if (mode.players()) {
           players = response.getPlayers().orElse(null);
         } else {
           players = fallback.getPlayers().orElse(null);
         }
+
         Component description;
         if (mode.description()) {
-          description = response.getDescriptionComponent() != null
-              ? response.getDescriptionComponent() : Component.empty();
+          if (response.getDescriptionComponent() != null) {
+            description = response.getDescriptionComponent();
+          } else {
+            description = Component.empty();
+          }
         } else {
           description = fallback.getDescriptionComponent();
         }
+
         Favicon favicon;
         if (mode.favicon()) {
           favicon = response.getFavicon().orElse(null);
         } else {
           favicon = fallback.getFavicon().orElse(null);
         }
+
         ModInfo modinfo;
         if (mode.modinfo()) {
           modinfo = response.getModinfo().orElse(null);
@@ -148,7 +161,15 @@ public class ServerListPingHandler {
         } else {
           contact = fallback.getContact().orElse(null);
         }
-        return new ServerPing(version, players, description, favicon, modinfo, contact);
+
+        return new ServerPing(
+            version,
+            players,
+            description,
+            favicon,
+            modinfo,
+            contact
+        );
       }
       return fallback;
     });
@@ -165,6 +186,7 @@ public class ServerListPingHandler {
     ProtocolVersion shownVersion = connection.getProtocolVersion().isSupported()
         ? connection.getProtocolVersion() : ProtocolVersion.MAXIMUM_VERSION;
     PingPassthroughMode passthroughMode = configuration.getPingPassthrough();
+
     if (!passthroughMode.enabled()) {
       return CompletableFuture.completedFuture(constructLocalPing(shownVersion));
     } else {
@@ -173,8 +195,7 @@ public class ServerListPingHandler {
           .orElse("");
       List<String> serversToTry = server.getConfiguration().getForcedHosts().getOrDefault(
           virtualHostStr, server.getConfiguration().getAttemptConnectionOrder());
-      return attemptPingPassthrough(connection, passthroughMode, serversToTry, shownVersion,
-          virtualHostStr);
+      return attemptPingPassthrough(connection, passthroughMode, serversToTry, shownVersion, virtualHostStr);
     }
   }
 }
