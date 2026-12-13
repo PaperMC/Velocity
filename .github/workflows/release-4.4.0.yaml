@@ -1,6 +1,6 @@
 # Release workflow - The file and workflow name need to be changed to match the project version on every version bump.
 # A new workflow file restarts GITHUB_RUN_NUMBER, which is used as the build number.
-name: Release 4.3.2-SNAPSHOT
+name: Release 4.4.0
 
 on:
   workflow_dispatch:
@@ -24,8 +24,7 @@ jobs:
     steps:
       - name: "environment"
         run: |
-          # TODO: Remove this offset on the next version bump. It only continues the TeamCity build numbers for 4.3.2-SNAPSHOT.
-          echo "BUILD_NUMBER=$((58 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "BUILD_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: "git / checkout"
