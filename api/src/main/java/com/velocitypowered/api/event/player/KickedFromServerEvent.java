@@ -51,7 +51,7 @@ public final class KickedFromServerEvent implements
     this.player = Preconditions.checkNotNull(player, "player");
     this.server = Preconditions.checkNotNull(server, "server");
     this.originalReason = originalReason;
-    this.friendlyKickMessage = friendlyKickMessage;
+    this.friendlyKickMessage = Preconditions.checkNotNull(friendlyKickMessage, "friendlyKickMessage");
     this.duringServerConnect = duringServerConnect;
     this.result = Preconditions.checkNotNull(result, "result");
   }
@@ -94,7 +94,7 @@ public final class KickedFromServerEvent implements
   }
 
   /**
-   * The player friendly kick message displayed in chat or on the disconnect message, depending on {@link getResult()}.
+   * The player friendly kick message displayed in chat or on the disconnect message, depending on {@link #getResult()}.
    *
    * @return the player friendly kick message.
    */
