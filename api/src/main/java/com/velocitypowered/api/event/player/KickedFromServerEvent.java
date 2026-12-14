@@ -98,8 +98,8 @@ public final class KickedFromServerEvent implements
    *
    * @return the player friendly kick message.
    */
-  public Component getPlayerFriendlyKickMessage() {
-    return this.friendlyKickMessage;
+  public @NonNull Component getPlayerFriendlyKickMessage() {
+    return friendlyKickMessage;
   }
 
   /**
