@@ -173,6 +173,10 @@ public class HandshakeSessionHandler implements MinecraftSessionHandler {
     }
     final ScheduledFuture<?> timeout = connection.eventLoop().schedule(() -> {
       if (!connection.isClosed() && connection.getState() == StateRegistry.LOGIN) {
+        if (server.getConfiguration().isLogPlayerConnections()) {
+          LOGGER.info("{} took longer than {} ms to log in, disconnecting: {}",
+              ic, LOGIN_TIMEOUT_MILLIS, connection.getActiveSessionHandler());
+        }
         ic.disconnectQuietly(Component.translatable("multiplayer.disconnect.slow_login"));
       }
     }, LOGIN_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);

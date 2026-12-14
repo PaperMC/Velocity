@@ -105,7 +105,7 @@ public class InitialLoginSessionHandler implements MinecraftSessionHandler {
   @Override
   public boolean handle(ServerLoginPacket packet) {
     assertState(LoginState.LOGIN_PACKET_EXPECTED);
-    this.currentState = LoginState.LOGIN_PACKET_RECEIVED;
+    this.currentState = LoginState.PRE_LOGIN_EVENT;
     IdentifiedKey playerKey = packet.getPlayerKey();
     if (playerKey != null) {
       if (playerKey.hasExpired()) {
@@ -150,6 +150,7 @@ public class InitialLoginSessionHandler implements MinecraftSessionHandler {
         return;
       }
 
+      this.currentState = LoginState.LOGIN_PLUGIN_MESSAGES;
       inbound.loginEventFired(() -> {
         if (mcConnection.isClosed()) {
           // The player was disconnected
@@ -190,7 +191,7 @@ public class InitialLoginSessionHandler implements MinecraftSessionHandler {
   @Override
   public boolean handle(EncryptionResponsePacket packet) {
     assertState(LoginState.ENCRYPTION_REQUEST_SENT);
-    this.currentState = LoginState.ENCRYPTION_RESPONSE_RECEIVED;
+    this.currentState = LoginState.AUTHENTICATING;
     ServerLoginPacket login = this.login;
     if (login == null) {
       throw new IllegalStateException("No ServerLogin packet received yet.");
@@ -382,6 +383,12 @@ public class InitialLoginSessionHandler implements MinecraftSessionHandler {
     this.inbound.cleanup();
   }
 
+  @Override
+  public String toString() {
+    return "InitialLoginSessionHandler[" + currentState
+        + (login == null ? "" : ", player " + login.getUsername()) + "]";
+  }
+
   private void assertState(LoginState expectedState) {
     if (this.currentState != expectedState) {
       if (MinecraftDecoder.DEBUG) {
@@ -395,9 +402,10 @@ public class InitialLoginSessionHandler implements MinecraftSessionHandler {
 
   private enum LoginState {
     LOGIN_PACKET_EXPECTED,
-    LOGIN_PACKET_RECEIVED,
+    PRE_LOGIN_EVENT,
+    LOGIN_PLUGIN_MESSAGES,
     ENCRYPTION_REQUEST_SENT,
-    ENCRYPTION_RESPONSE_RECEIVED,
+    AUTHENTICATING,
     APPLY_OPTIONS_SENT, // 26.4+
     OPTIONS_APPLIED // 26.4+
   }
