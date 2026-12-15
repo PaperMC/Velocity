@@ -61,7 +61,7 @@ public final class KickedFromServerEvent implements
    * @param friendlyKickMessage the player friendly kick message
    * @param duringServerConnect whether or not the player was kicked during the connection process
    * @param result the initial result
-   * @since 4.4.1-SNAPSHOT
+   * @since 4.4.1
    */
   public KickedFromServerEvent(Player player, RegisteredServer server,
       @Nullable Component originalReason, Component friendlyKickMessage,
@@ -115,7 +115,7 @@ public final class KickedFromServerEvent implements
    * The player friendly kick message displayed in chat or on the disconnect message, depending on {@link #getResult()}.
    *
    * @return the player friendly kick message.
-   * @since 4.4.1-SNAPSHOT
+   * @since 4.4.1
    */
   public @NonNull Component getPlayerFriendlyKickMessage() {
     return friendlyKickMessage;

@@ -1,6 +1,6 @@
 # Release workflow - The file and workflow name need to be changed to match the project version on every version bump.
 # A new workflow file restarts GITHUB_RUN_NUMBER, which is used as the build number.
-name: Release 4.4.1-SNAPSHOT
+name: Release 4.4.1
 
 on:
   workflow_dispatch:
