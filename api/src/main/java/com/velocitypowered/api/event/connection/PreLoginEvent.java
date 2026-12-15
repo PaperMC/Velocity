@@ -45,7 +45,7 @@ public final class PreLoginEvent implements ResultedEvent<PreLoginEvent.PreLogin
    * @param username the player's username
    * @deprecated use {@link #PreLoginEvent(InboundConnection, String, UUID)}
    */
-  @Deprecated
+  @Deprecated(forRemoval = true)
   public PreLoginEvent(final InboundConnection connection, final String username) {
     this(connection, username, null);
   }
