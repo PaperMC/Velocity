@@ -31,6 +31,7 @@ public final class KickedFromServerEvent implements
   private final Player player;
   private final RegisteredServer server;
   private final @Nullable Component originalReason;
+  private final Component friendlyKickMessage;
   private final boolean duringServerConnect;
   private ServerKickResult result;
 
@@ -42,13 +43,33 @@ public final class KickedFromServerEvent implements
    * @param originalReason the reason for being kicked, optional
    * @param duringServerConnect whether or not the player was kicked during the connection process
    * @param result the initial result
+   * @deprecated use {@link #KickedFromServerEvent(Player, RegisteredServer, Component, Component, boolean, ServerKickResult)}
    */
+  @Deprecated(forRemoval = true)
   public KickedFromServerEvent(Player player, RegisteredServer server,
       @Nullable Component originalReason,
+      boolean duringServerConnect, ServerKickResult result) {
+    this(player, server, originalReason, Component.empty(), duringServerConnect, result);
+  }
+
+  /**
+   * Creates a {@code KickedFromServerEvent} instance.
+   *
+   * @param player the player affected
+   * @param server the server the player disconnected from
+   * @param originalReason the reason for being kicked, optional
+   * @param friendlyKickMessage the player friendly kick message
+   * @param duringServerConnect whether or not the player was kicked during the connection process
+   * @param result the initial result
+   * @since 4.4.1-SNAPSHOT
+   */
+  public KickedFromServerEvent(Player player, RegisteredServer server,
+      @Nullable Component originalReason, Component friendlyKickMessage,
       boolean duringServerConnect, ServerKickResult result) {
     this.player = Preconditions.checkNotNull(player, "player");
     this.server = Preconditions.checkNotNull(server, "server");
     this.originalReason = originalReason;
+    this.friendlyKickMessage = Preconditions.checkNotNull(friendlyKickMessage, "friendlyKickMessage");
     this.duringServerConnect = duringServerConnect;
     this.result = Preconditions.checkNotNull(result, "result");
   }
@@ -88,6 +109,16 @@ public final class KickedFromServerEvent implements
    */
   public Optional<Component> getServerKickReason() {
     return Optional.ofNullable(originalReason);
+  }
+
+  /**
+   * The player friendly kick message displayed in chat or on the disconnect message, depending on {@link #getResult()}.
+   *
+   * @return the player friendly kick message.
+   * @since 4.4.1-SNAPSHOT
+   */
+  public @NonNull Component getPlayerFriendlyKickMessage() {
+    return friendlyKickMessage;
   }
 
   /**
