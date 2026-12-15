@@ -17,22 +17,21 @@
 
 package com.velocitypowered.proxy.protocol.netty;
 
-import static com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible;
-import static com.velocitypowered.natives.util.MoreByteBufUtils.preferredBuffer;
 import static com.velocitypowered.proxy.protocol.util.NettyPreconditions.checkFrame;
 
-import com.velocitypowered.natives.compression.VelocityCompressor;
 import com.velocitypowered.proxy.network.limiter.PacketLimiter;
 import com.velocitypowered.proxy.protocol.ProtocolUtils;
 import com.velocitypowered.proxy.util.except.QuietDecoderException;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToMessageDecoder;
+import io.papermc.crumple.CrumpleBuffers;
+import io.papermc.crumple.compression.CrumpleCompressor;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Decompresses a Minecraft packet.
+ * Handler for decompression Minecraft packets using {@link CrumpleCompressor}.
  */
 public class MinecraftCompressDecoder extends MessageToMessageDecoder<ByteBuf> {
 
@@ -50,7 +49,7 @@ public class MinecraftCompressDecoder extends MessageToMessageDecoder<ByteBuf> {
   private final ProtocolUtils.Direction direction;
 
   private int threshold;
-  private final VelocityCompressor compressor;
+  private final CrumpleCompressor compressor;
   @Nullable
   private PacketLimiter packetLimiter;
 
@@ -61,7 +60,7 @@ public class MinecraftCompressDecoder extends MessageToMessageDecoder<ByteBuf> {
    * @param compressor the compressor instance to use
    * @param direction the direction of the packets being decoded
    */
-  public MinecraftCompressDecoder(int threshold, VelocityCompressor compressor, ProtocolUtils.Direction direction) {
+  public MinecraftCompressDecoder(int threshold, CrumpleCompressor compressor, ProtocolUtils.Direction direction) {
     this.threshold = threshold;
     this.compressor = compressor;
     this.direction = direction;
@@ -96,8 +95,8 @@ public class MinecraftCompressDecoder extends MessageToMessageDecoder<ByteBuf> {
               "Uncompressed size %s exceeds hard threshold of %s", claimedUncompressedSize,
               SERVERBOUND_UNCOMPRESSED_CAP);
     }
-    ByteBuf compatibleIn = ensureCompatible(ctx.alloc(), compressor, in);
-    ByteBuf uncompressed = preferredBuffer(ctx.alloc(), compressor, claimedUncompressedSize);
+    ByteBuf compatibleIn = CrumpleBuffers.ensureCompatible(ctx.alloc(), compressor, in);
+    ByteBuf uncompressed = CrumpleBuffers.preferredBuffer(ctx.alloc(), compressor, claimedUncompressedSize);
     try {
       compressor.inflate(compatibleIn, uncompressed, claimedUncompressedSize);
       checkFrame(uncompressed.writerIndex() == claimedUncompressedSize,

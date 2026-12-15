@@ -74,6 +74,8 @@ import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.EventLoopGroup;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.CrumpleOptions;
 import io.papermc.pearl.console.log4j.ConsoleShutdown;
 import java.io.IOException;
 import java.io.InputStream;
@@ -255,6 +257,12 @@ public class VelocityServer implements ProxyServer, ForwardingAudience {
     //
     // If you are using Minecraft in a security-sensitive application, *I don't know what to say.*
     serverKeyPair = EncryptionUtils.createRsaKeyPair(1024);
+
+    // Load Crumple! Our compression and encryption natives.
+    String nativesTmpDir = System.getProperty("velocity.natives-tmpdir");
+    Crumple.load(CrumpleOptions.defaults()
+        .withNativesEnabled(!Boolean.getBoolean("velocity.natives-disabled"))
+        .withTemporaryDirectory(nativesTmpDir == null ? null : Path.of(nativesTmpDir)));
 
     cm.logChannelInformation();
 
