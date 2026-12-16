@@ -1186,12 +1186,17 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
    *
    * <p>This is called when a {@link ClientboundServerLinksPacket} from the backend server is
    * forwarded to the player, so {@link #getServerLinks()} reflects the links the client
-   * currently knows about.
+   * currently knows about. Links that cannot be represented by the API are skipped; see
+   * {@link #getServerLinks()} for details.
    *
    * @param packet the packet being forwarded to the player
    */
   public void setServerLinksFromBackend(final @NotNull ClientboundServerLinksPacket packet) {
     Preconditions.checkNotNull(packet, "packet");
+    if (this.getProtocolVersion().lessThan(ProtocolVersion.MINECRAFT_1_21)) {
+      // Server links did not exist before 1.21; do not track packets that the client cannot render.
+      return;
+    }
     this.serverLinks = packet.getServerLinks().stream()
         .map(ConnectedPlayer::toApiServerLink)
         .filter(Objects::nonNull)

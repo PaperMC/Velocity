@@ -172,6 +172,17 @@ class ConnectedPlayerServerLinksTest {
   }
 
   @Test
+  void backendPacketIsNotTrackedBefore1_21() {
+    when(connection.getProtocolVersion()).thenReturn(ProtocolVersion.MINECRAFT_1_20_5);
+
+    player.setServerLinksFromBackend(new ClientboundServerLinksPacket(List.of(
+        new ClientboundServerLinksPacket.ServerLink(
+            ServerLink.Type.WEBSITE.ordinal(), null, "https://example.com"))));
+
+    assertTrue(player.getServerLinks().isEmpty());
+  }
+
+  @Test
   void backendPacketSkipsLinksThatCannotBeRepresentedByTheApi() {
     final ClientboundServerLinksPacket packet = new ClientboundServerLinksPacket(List.of(
         new ClientboundServerLinksPacket.ServerLink(999, null, "https://unknown.example.com"),
