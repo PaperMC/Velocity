@@ -523,9 +523,24 @@ public interface Player extends
   void requestCookie(Key key);
 
   /**
+   * Gets the list of server links currently shown in the player's pause menu.
+   *
+   * <p>This includes links set through {@link #setServerLinks(List)} as well as links sent by
+   * the backend server. The returned list is an immutable snapshot in display order; it does
+   * not change when the player's links are later updated. Use {@link #setServerLinks(List)}
+   * to replace the links, for example after adding new links to a copy of this list.
+   *
+   * @return an immutable list of the player's current server links
+   * @since 4.4.2
+   * @sinceMinecraft 1.21
+   */
+  @NotNull List<ServerLink> getServerLinks();
+
+  /**
    * Send the player a list of custom links to display in their client's pause menu.
    *
    * <p>Note that later packets sent by the backend server may override links sent by the proxy.
+   * Links sent by the backend server are also reflected by {@link #getServerLinks()}.
    *
    * @param links an ordered list of {@link ServerLink}s to send to the player
    * @throws IllegalArgumentException if the player is from a version lower than 1.21
