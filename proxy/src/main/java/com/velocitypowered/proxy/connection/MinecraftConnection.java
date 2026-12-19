@@ -54,11 +54,7 @@ import com.velocitypowered.proxy.protocol.netty.MinecraftVarintFrameDecoder;
 import com.velocitypowered.proxy.protocol.netty.MinecraftVarintLengthEncoder;
 import com.velocitypowered.proxy.protocol.netty.PlayPacketQueueInboundHandler;
 import com.velocitypowered.proxy.protocol.netty.PlayPacketQueueOutboundHandler;
-import com.velocitypowered.proxy.protocol.packet.DisconnectPacket;
 import com.velocitypowered.proxy.protocol.packet.SetCompressionPacket;
-import com.velocitypowered.proxy.protocol.packet.TransferPacket;
-import com.velocitypowered.proxy.protocol.packet.config.FinishedUpdatePacket;
-import com.velocitypowered.proxy.protocol.packet.config.StartUpdatePacket;
 import com.velocitypowered.proxy.util.except.QuietDecoderException;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
@@ -103,6 +99,8 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
     flushScheduled = false;
     flushIfPending();
   };
+  private final Runnable scheduleFlushTask = this::scheduleFlush;
+  private final Runnable flushTask = this::flush;
   public boolean pendingConfigurationSwitch = false;
   private SocketAddress remoteAddress;
   private volatile StateRegistry state;
@@ -257,7 +255,7 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
 
   /**
    * Writes a message to the connection. During {@link StateRegistry#PLAY}, flushes are consolidated
-   * to the end of the current event loop iteration unless the packet requires an immediate flush.
+   * to the end of the current event loop iteration.
    *
    * @param msg the message to write
    * @return A {@link ChannelFuture} that will complete when packet is successfully sent
@@ -265,7 +263,7 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
   @Nullable
   public ChannelFuture write(Object msg) {
     if (channel.isActive()) {
-      if (shouldConsolidateFlush(msg)) {
+      if (state == StateRegistry.PLAY) {
         ChannelFuture future = channel.write(msg, channel.newPromise());
         scheduleFlush();
         return future;
@@ -278,14 +276,6 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
       ReferenceCountUtil.release(msg);
       return null;
     }
-  }
-
-  private boolean shouldConsolidateFlush(Object msg) {
-    return state == StateRegistry.PLAY
-        && !(msg instanceof DisconnectPacket)
-        && !(msg instanceof StartUpdatePacket)
-        && !(msg instanceof FinishedUpdatePacket)
-        && !(msg instanceof TransferPacket);
   }
 
   /**
@@ -313,7 +303,7 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
     if (!eventLoop.inEventLoop()) {
       if (!eventLoop.isShuttingDown()) {
         try {
-          eventLoop.execute(this::scheduleFlush);
+          eventLoop.execute(scheduleFlushTask);
         } catch (RejectedExecutionException ignored) {
           // Event loop is shutting down.
         }
@@ -354,7 +344,7 @@ public class MinecraftConnection extends ChannelInboundHandlerAdapter {
       channel.flush();
     } else if (!eventLoop.isShuttingDown()) {
       try {
-        eventLoop.execute(this::flush);
+        eventLoop.execute(flushTask);
       } catch (RejectedExecutionException ignored) {
         // Event loop is shutting down.
       }
