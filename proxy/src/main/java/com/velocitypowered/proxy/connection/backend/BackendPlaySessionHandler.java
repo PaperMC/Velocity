@@ -486,8 +486,10 @@ public class BackendPlaySessionHandler implements MinecraftSessionHandler {
 
   @Override
   public void readCompleted() {
-    playerConnection.flush();
-    packetsFlushed = 0;
+    if (packetsFlushed > 0) {
+      playerConnection.scheduleFlush();
+      packetsFlushed = 0;
+    }
   }
 
   @Override
