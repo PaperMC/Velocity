@@ -31,7 +31,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Handler for decompression Minecraft packets using {@link CrumpleCompressor}.
+ * Handler for decompressing Minecraft packets using {@link CrumpleCompressor}.
  */
 public class MinecraftCompressDecoder extends MessageToMessageDecoder<ByteBuf> {
 
