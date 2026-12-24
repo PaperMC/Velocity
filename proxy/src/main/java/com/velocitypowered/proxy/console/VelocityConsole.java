@@ -142,6 +142,7 @@ public final class VelocityConsole implements ConsoleCommandSource {
     final LineReader lineReader = builder
         .appName("Velocity")
         .variable(LineReader.HISTORY_FILE, Path.of(".console_history"))
+        .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true) // keep !! and backslashes
         .completer((reader, parsedLine, list) -> {
           try {
             List<String> offers = this.server.getCommandManager()
