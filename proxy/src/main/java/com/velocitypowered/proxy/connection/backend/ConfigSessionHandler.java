@@ -138,6 +138,7 @@ public class ConfigSessionHandler implements MinecraftSessionHandler {
 
   @Override
   public boolean handle(ClientboundServerLinksPacket packet) {
+    serverConn.getPlayer().setServerLinksFromBackend(packet);
     serverConn.getPlayer().getConnection().write(packet);
     return true;
   }
