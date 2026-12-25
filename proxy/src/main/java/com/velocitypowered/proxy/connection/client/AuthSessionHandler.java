@@ -70,7 +70,7 @@ public class AuthSessionHandler implements MinecraftSessionHandler {
   private GameProfile profile;
   private @MonotonicNonNull ConnectedPlayer connectedPlayer;
   private final boolean onlineMode;
-  private State loginState = State.START; // 1.20.2+
+  private State loginState = State.PROFILE_REQUEST;
   private final String serverIdHash;
   // 26.4+: SetCompression only announces the threshold; the client switches compression on
   // once LoginSuccess (with the compression option) is acknowledged.
@@ -117,6 +117,7 @@ public class AuthSessionHandler implements MinecraftSessionHandler {
         logger.info("{} has connected", player);
       }
 
+      loginState = State.PERMISSIONS_SETUP;
       return server.getEventManager()
           .fire(new PermissionsSetupEvent(player, ConnectedPlayer.DEFAULT_PERMISSIONS))
           .thenAcceptAsync(event -> {
@@ -230,6 +231,7 @@ public class AuthSessionHandler implements MinecraftSessionHandler {
   private void completeLoginProtocolPhaseAndInitialize(ConnectedPlayer player) {
     mcConnection.setAssociation(player);
 
+    loginState = State.LOGIN_EVENT;
     server.getEventManager().fire(new LoginEvent(player, serverIdHash)).thenAcceptAsync(event -> {
       if (mcConnection.isClosed()) {
         // The player was disconnected
@@ -307,7 +309,12 @@ public class AuthSessionHandler implements MinecraftSessionHandler {
     this.inbound.cleanup();
   }
 
+  @Override
+  public String toString() {
+    return "AuthSessionHandler[" + loginState + ", player " + profile.getName() + "]";
+  }
+
   enum State {
-    START, SUCCESS_SENT, ACKNOWLEDGED
+    PROFILE_REQUEST, PERMISSIONS_SETUP, LOGIN_EVENT, SUCCESS_SENT, ACKNOWLEDGED
   }
 }
