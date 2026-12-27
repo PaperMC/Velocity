@@ -377,6 +377,9 @@ public class ConfigSessionHandler implements MinecraftSessionHandler {
 
   @Override
   public void disconnected() {
+    if (serverConn.hasCompletedJoin()) {
+      serverConn.getServer().removePlayer(serverConn.getPlayer());
+    }
     resultFuture.complete(ConnectionRequestResults.forDisconnect(
         ConnectionMessages.INTERNAL_SERVER_CONNECTION_ERROR, serverConn.getServer()));
   }
