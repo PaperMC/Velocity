@@ -136,7 +136,7 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
 
   @Override
   public boolean handle(final PluginMessagePacket packet) {
-    final VelocityServerConnection serverConn = player.getConnectionInFlight();
+    final VelocityServerConnection serverConn = player.getConnectionInFlightOrConnectedServer();
     if (PluginMessageUtil.isMcBrand(packet)) {
       final String brand = PluginMessageUtil.readBrandMessage(packet.content());
       server.getEventManager().fireAndForget(new PlayerClientBrandEvent(player, brand));
@@ -172,7 +172,7 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
       this.server.getEventManager()
           .fire(new PluginMessageEvent(serverConn.getPlayer(), serverConn, id, bytes))
           .thenAcceptAsync(pme -> {
-            if (pme.getResult().isAllowed() && serverConn.getConnection() != null) {
+            if (pme.getResult().isAllowed() && isCurrentBackend(serverConn)) {
               serverConn.ensureConnected().write(new PluginMessagePacket(
                   pme.getIdentifier().getId(), Unpooled.wrappedBuffer(bytes)));
             }
@@ -213,12 +213,13 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
 
   @Override
   public boolean handle(ServerboundCookieResponsePacket packet) {
+    final VelocityServerConnection serverConnection =
+        player.getConnectionInFlightOrConnectedServer();
     server.getEventManager()
         .fire(new CookieReceiveEvent(player, packet.getKey(), packet.getPayload()))
         .thenAcceptAsync(event -> {
           if (event.getResult().isAllowed()) {
-            final VelocityServerConnection serverConnection = player.getConnectionInFlight();
-            if (serverConnection != null) {
+            if (serverConnection != null && isCurrentBackend(serverConnection)) {
               final Key resultedKey = event.getResult().getKey() == null
                   ? event.getOriginalKey() : event.getResult().getKey();
               final byte[] resultedData = event.getResult().getData() == null
@@ -323,6 +324,11 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
         smc.setAutoReading(writable);
       }
     }
+  }
+
+  private boolean isCurrentBackend(VelocityServerConnection target) {
+    // The player may have switched servers while a plugin was handling the event.
+    return target == player.getConnectionInFlightOrConnectedServer() && target.isActive();
   }
 
   /**

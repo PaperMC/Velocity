@@ -17,27 +17,42 @@
 
 package com.velocitypowered.proxy.connection.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.velocitypowered.api.plugin.PluginManager;
+import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.proxy.VelocityServer;
 import com.velocitypowered.proxy.connection.MinecraftConnection;
 import com.velocitypowered.proxy.connection.backend.BackendConnectionPhase;
 import com.velocitypowered.proxy.connection.backend.VelocityServerConnection;
+import com.velocitypowered.proxy.event.VelocityEventManager;
 import com.velocitypowered.proxy.protocol.StateRegistry;
 import com.velocitypowered.proxy.protocol.packet.ClientSettingsPacket;
+import com.velocitypowered.proxy.protocol.packet.PluginMessagePacket;
+import com.velocitypowered.proxy.protocol.packet.ServerboundCookieResponsePacket;
 import com.velocitypowered.proxy.protocol.packet.ServerboundCustomClickActionPacket;
+import com.velocitypowered.proxy.util.VelocityChannelRegistrar;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
+import net.kyori.adventure.key.Key;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ClientConfigSessionHandlerTest {
 
@@ -144,12 +159,96 @@ class ClientConfigSessionHandlerTest {
     verify(connection, never()).write(settings);
   }
 
+  @Nested
+  class Reconfiguration {
+
+    private final EmbeddedChannel client = new EmbeddedChannel();
+    private final EmbeddedChannel backendChannel = new EmbeddedChannel();
+    private final Key key = Key.key("test:settings");
+    private final byte[] data = {1, 2, 3};
+
+    @BeforeEach
+    void connect() {
+      when(server.getEventManager()).thenReturn(new VelocityEventManager(mock(PluginManager.class)));
+      when(server.getChannelRegistrar()).thenReturn(new VelocityChannelRegistrar());
+      when(player.getConnection()).thenReturn(new MinecraftConnection(client, server));
+      selectBackend(new MinecraftConnection(backendChannel, server));
+    }
+
+    @AfterEach
+    void disconnect() {
+      client.finishAndReleaseAll();
+      backendChannel.finishAndReleaseAll();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void forwardsPluginMessageToConnectedServer(boolean registered) {
+      if (registered) {
+        server.getChannelRegistrar().register(MinecraftChannelIdentifier.from(key));
+      }
+      sendPluginMessage();
+      client.runPendingTasks();
+
+      PluginMessagePacket forwarded = (PluginMessagePacket) backendChannel.outboundMessages().peek();
+      assertNotNull(forwarded);
+      assertEquals(key.asString(), forwarded.getChannel());
+      assertArrayEquals(data, ByteBufUtil.getBytes(forwarded.content()));
+      assertEquals(1, forwarded.refCnt());
+    }
+
+    @Test
+    void forwardsCookieResponseToConnectedServer() {
+      assertTrue(handler.handle(new ServerboundCookieResponsePacket(key, data)));
+      client.runPendingTasks();
+
+      ServerboundCookieResponsePacket response = backendChannel.readOutbound();
+      assertNotNull(response);
+      assertEquals(key, response.getKey());
+      assertArrayEquals(data, response.getPayload());
+    }
+
+    @Test
+    void dropsPendingMessagesWhenTheBackendChanges() {
+      server.getChannelRegistrar().register(MinecraftChannelIdentifier.from(key));
+      sendPluginMessage();
+      assertTrue(handler.handle(new ServerboundCookieResponsePacket(key, data)));
+
+      MinecraftConnection replacement = mock(MinecraftConnection.class);
+      VelocityServerConnection inFlight = selectBackend(replacement);
+      when(player.getConnectionInFlight()).thenReturn(inFlight);
+      client.runPendingTasks();
+
+      assertTrue(backendChannel.outboundMessages().isEmpty());
+      verify(replacement, never()).write(any());
+      assertTrue(client.config().isAutoRead());
+    }
+
+    private void sendPluginMessage() {
+      PluginMessagePacket packet =
+          new PluginMessagePacket(key.asString(), Unpooled.wrappedBuffer(data));
+      try {
+        assertTrue(handler.handle(packet));
+      } finally {
+        packet.release();
+      }
+    }
+  }
+
   private MinecraftConnection backend(StateRegistry state) {
-    VelocityServerConnection backend = mock(VelocityServerConnection.class);
     MinecraftConnection connection = mock(MinecraftConnection.class);
-    when(player.getConnectionInFlightOrConnectedServer()).thenReturn(backend);
-    when(backend.getConnection()).thenReturn(connection);
     when(connection.getState()).thenReturn(state);
+    selectBackend(connection);
     return connection;
+  }
+
+  private VelocityServerConnection selectBackend(MinecraftConnection connection) {
+    VelocityServerConnection backend = mock(VelocityServerConnection.class);
+    when(player.getConnectionInFlightOrConnectedServer()).thenReturn(backend);
+    when(backend.getPlayer()).thenReturn(player);
+    when(backend.getConnection()).thenReturn(connection);
+    when(backend.ensureConnected()).thenReturn(connection);
+    when(backend.isActive()).thenReturn(true);
+    return backend;
   }
 }
