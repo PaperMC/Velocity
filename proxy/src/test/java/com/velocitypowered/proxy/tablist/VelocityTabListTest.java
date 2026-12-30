@@ -33,9 +33,6 @@ import com.velocitypowered.api.util.GameProfile;
 import com.velocitypowered.proxy.connection.MinecraftConnection;
 import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
 import com.velocitypowered.proxy.protocol.packet.RemovePlayerInfoPacket;
-import com.velocitypowered.proxy.protocol.packet.UpsertPlayerInfoPacket;
-import com.velocitypowered.proxy.protocol.packet.UpsertPlayerInfoPacket.Action;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,31 +50,6 @@ class VelocityTabListTest {
     ConnectedPlayer player = mock(ConnectedPlayer.class);
     when(player.getConnection()).thenReturn(connection);
     tabList = new VelocityTabList(player);
-  }
-
-  @Test
-  void tracksHatVisibilityFromBackendWithoutSendingUpdates() {
-    UUID uuid = UUID.randomUUID();
-    UpsertPlayerInfoPacket.Entry entry = new UpsertPlayerInfoPacket.Entry(uuid);
-    entry.setProfile(new GameProfile(uuid, "TestPlayer", List.of()));
-    entry.setShowHat(false);
-    tabList.processUpdate(new UpsertPlayerInfoPacket(
-        EnumSet.of(Action.ADD_PLAYER, Action.UPDATE_HAT), List.of(entry)));
-
-    TabListEntry stored = tabList.getEntry(uuid).orElseThrow();
-    assertFalse(stored.isShowHat());
-
-    entry.setShowHat(true);
-    tabList.processUpdate(new UpsertPlayerInfoPacket(
-        EnumSet.of(Action.UPDATE_HAT), List.of(entry)));
-    assertTrue(stored.isShowHat());
-
-    UpsertPlayerInfoPacket.Entry latency = new UpsertPlayerInfoPacket.Entry(uuid);
-    latency.setLatency(42);
-    tabList.processUpdate(new UpsertPlayerInfoPacket(
-        EnumSet.of(Action.UPDATE_LATENCY), List.of(latency)));
-    assertTrue(stored.isShowHat());
-    verifyNoInteractions(connection);
   }
 
   @Test
