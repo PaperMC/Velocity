@@ -71,6 +71,7 @@ public class ServerListPingHandler {
     } else {
       samplePlayers = ImmutableList.of();
     }
+    String contact = configuration.getContact();
     return new ServerPing(
         new ServerPing.Version(version.getProtocol(),
             "Velocity " + ProtocolVersion.SUPPORTED_VERSION_STRING),
@@ -78,12 +79,14 @@ public class ServerListPingHandler {
             samplePlayers),
         configuration.getMotd(),
         configuration.getFavicon().orElse(null),
-        configuration.isAnnounceForge() ? ModInfo.DEFAULT : null
+        configuration.isAnnounceForge() ? ModInfo.DEFAULT : null,
+        (contact != null && !contact.isEmpty()) ? contact : null
     );
   }
 
   private CompletableFuture<ServerPing> attemptPingPassthrough(VelocityInboundConnection connection,
-      PingPassthroughMode mode, List<String> servers, ProtocolVersion responseProtocolVersion, String virtualHostStr) {
+      PingPassthroughMode mode, List<String> servers, ProtocolVersion responseProtocolVersion,
+      String virtualHostStr) {
     ServerPing fallback = constructLocalPing(connection.getProtocolVersion());
     List<CompletableFuture<ServerPing>> pings = new ArrayList<>();
     for (String s : servers) {
@@ -152,13 +155,20 @@ public class ServerListPingHandler {
         } else {
           modinfo = fallback.getModinfo().orElse(null);
         }
+        String contact;
+        if (mode.contact()) {
+          contact = response.getContact().orElse(null);
+        } else {
+          contact = fallback.getContact().orElse(null);
+        }
 
         return new ServerPing(
             version,
             players,
             description,
             favicon,
-            modinfo
+            modinfo,
+            contact
         );
       }
       return fallback;
