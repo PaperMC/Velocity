@@ -202,6 +202,7 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
   private volatile ChatQueue chatQueue;
   private final ChatBuilderFactory chatBuilderFactory;
   private final BossBarManager bossBarManager;
+  private volatile boolean registeredWithProxy;
 
   ConnectedPlayer(VelocityServer server, GameProfile profile, MinecraftConnection connection,
                   @Nullable InetSocketAddress virtualHost, @Nullable String rawVirtualHost, boolean onlineMode,
@@ -238,6 +239,24 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
     for (final VelocityBossBarImplementation bar : this.bossBars) {
       bar.viewerDisconnected(this);
     }
+  }
+
+  /**
+   * Sets whether this connection is present in the proxy's connection registry.
+   *
+   * @param registeredWithProxy true if the connection was registered with the proxy
+   */
+  public void setRegisteredWithProxy(boolean registeredWithProxy) {
+    this.registeredWithProxy = registeredWithProxy;
+  }
+
+  /**
+   * Returns whether this connection was registered with the proxy's connection registry.
+   *
+   * @return true if registered
+   */
+  public boolean isRegisteredWithProxy() {
+    return this.registeredWithProxy;
   }
 
   public ChatBuilderFactory getChatBuilderFactory() {
