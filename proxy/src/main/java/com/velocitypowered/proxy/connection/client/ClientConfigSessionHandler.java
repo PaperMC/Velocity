@@ -237,7 +237,12 @@ public class ClientConfigSessionHandler implements MinecraftSessionHandler {
   public boolean handle(ServerboundCustomClickActionPacket packet) {
     VelocityServerConnection serverConnection = player.getConnectionInFlightOrConnectedServer();
     if (serverConnection != null) {
-      serverConnection.ensureConnected().write(packet.retain());
+      // Velocity only registers this packet in CONFIG. Drop it if the backend is still logging in,
+      // or has not left PLAY yet.
+      final MinecraftConnection backend = serverConnection.getConnection();
+      if (backend != null && backend.getState() == StateRegistry.CONFIG) {
+        backend.write(packet.retain());
+      }
       return true;
     }
 

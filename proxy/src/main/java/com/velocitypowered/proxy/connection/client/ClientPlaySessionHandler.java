@@ -464,6 +464,9 @@ public class ClientPlaySessionHandler implements MinecraftSessionHandler {
     }
     // Complete client switch
     player.getConnection().setActiveSessionHandler(StateRegistry.CONFIG);
+    // Each StartUpdate may only be acknowledged once. MinecraftConnection#setState reads this flag,
+    // so it can only be reset after the state change.
+    player.getConnection().pendingConfigurationSwitch = false;
     VelocityServerConnection serverConnection = player.getConnectedServer();
     server.getEventManager()
         .fireAndForget(new PlayerEnteredConfigurationEvent(player, serverConnection));

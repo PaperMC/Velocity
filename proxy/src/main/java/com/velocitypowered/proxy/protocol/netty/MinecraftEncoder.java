@@ -25,6 +25,7 @@ import com.velocitypowered.proxy.protocol.StateRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
+import io.netty.util.ReferenceCountUtil;
 
 /**
  * Encodes {@link MinecraftPacket} instances.
@@ -62,7 +63,14 @@ public class MinecraftEncoder extends MessageToByteEncoder<MinecraftPacket> {
       return super.allocateBuffer(ctx, msg, preferDirect);
     }
 
-    int packetId = this.registry.getPacketId(msg);
+    int packetId;
+    try {
+      packetId = this.registry.getPacketId(msg);
+    } catch (IllegalArgumentException e) {
+      // MessageToByteEncoder only releases the message once encode() has been reached.
+      ReferenceCountUtil.safeRelease(msg);
+      throw e;
+    }
     int totalHint = ProtocolUtils.varIntBytes(packetId) + hint;
     return preferDirect ? ctx.alloc().ioBuffer(totalHint) : ctx.alloc().heapBuffer(totalHint);
   }
