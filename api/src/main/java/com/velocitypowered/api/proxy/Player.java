@@ -523,9 +523,36 @@ public interface Player extends
   void requestCookie(Key key);
 
   /**
+   * Gets the list of server links currently shown in the player's pause menu.
+   *
+   * <p>This includes links set through {@link #setServerLinks(List)} as well as links sent by
+   * the backend server. The returned list is an immutable snapshot in display order; it does
+   * not change when the player's links are later updated. Use {@link #setServerLinks(List)}
+   * to replace the links, for example after adding new links to a copy of this list.
+   * For players older than 1.21, this always returns an empty list.
+   *
+   * <p><strong>Note:</strong> links sent by the backend server that cannot be represented by
+   * {@link ServerLink} are not included in this list. This currently includes links with an
+   * unknown built-in type (for example, a type added in a newer Minecraft version), custom links
+   * without a display label, and links with an invalid URL. Such links are still forwarded to
+   * the client, so the player can see them even though they are missing from this list. Copying
+   * this list, appending links and passing the result to {@link #setServerLinks(List)} will
+   * therefore replace the player's links and drop those untracked links.
+   *
+   * @return an immutable list of the player's current server links
+   * @since 4.4.2
+   * @sinceMinecraft 1.21
+   */
+  @NotNull List<ServerLink> getServerLinks();
+
+  /**
    * Send the player a list of custom links to display in their client's pause menu.
    *
-   * <p>Note that later packets sent by the backend server may override links sent by the proxy.
+   * <p>This replaces all server links currently shown to the player, including links previously
+   * sent by the proxy or the backend server. Note that later packets sent by the backend server
+   * may override links sent by the proxy. Links sent by the backend server are also reflected by
+   * {@link #getServerLinks()}, except for links the API cannot represent; see
+   * {@link #getServerLinks()} for details.
    *
    * @param links an ordered list of {@link ServerLink}s to send to the player
    * @throws IllegalArgumentException if the player is from a version lower than 1.21

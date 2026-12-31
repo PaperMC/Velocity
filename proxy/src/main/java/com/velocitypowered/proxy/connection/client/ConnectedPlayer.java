@@ -194,6 +194,7 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
   private final ResourcePackHandler resourcePackHandler;
   private final BundleDelimiterHandler bundleHandler = new BundleDelimiterHandler(this);
 
+  private volatile List<ServerLink> serverLinks = List.of();
   private @Nullable String clientBrand;
   private byte @Nullable [] clientModList; // 26.4+, minecraft:mod_list payload
   private @Nullable Locale effectiveLocale;
@@ -1151,6 +1152,11 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
   }
 
   @Override
+  public @NotNull List<ServerLink> getServerLinks() {
+    return serverLinks;
+  }
+
+  @Override
   public void setServerLinks(final @NotNull List<ServerLink> links) {
     Preconditions.checkNotNull(links, "links");
     Preconditions.checkArgument(
@@ -1162,14 +1168,61 @@ public class ConnectedPlayer implements MinecraftConnectionAssociation, Player, 
       throw new IllegalStateException("Can only send server links in CONFIGURATION or PLAY protocol");
     }
 
-    connection.write(new ClientboundServerLinksPacket(links.stream()
+    final List<ServerLink> snapshot = List.copyOf(links);
+    final ClientboundServerLinksPacket packet = new ClientboundServerLinksPacket(snapshot.stream()
         .map(l -> new ClientboundServerLinksPacket.ServerLink(
             l.getBuiltInType().map(Enum::ordinal).orElse(-1),
             l.getCustomLabel()
                 .map(c -> new ComponentHolder(getProtocolVersion(), translateMessage(c)))
                 .orElse(null),
             l.getUrl().toString()))
-        .toList()));
+        .toList());
+    this.serverLinks = snapshot;
+    connection.write(packet);
+  }
+
+  /**
+   * Replaces the tracked server links with the links of a packet sent by the backend server.
+   *
+   * <p>This is called when a {@link ClientboundServerLinksPacket} from the backend server is
+   * forwarded to the player, so {@link #getServerLinks()} reflects the links the client
+   * currently knows about. Links that cannot be represented by the API are skipped; see
+   * {@link #getServerLinks()} for details.
+   *
+   * @param packet the packet being forwarded to the player
+   */
+  public void setServerLinksFromBackend(final @NotNull ClientboundServerLinksPacket packet) {
+    Preconditions.checkNotNull(packet, "packet");
+    if (this.getProtocolVersion().lessThan(ProtocolVersion.MINECRAFT_1_21)) {
+      // Server links did not exist before 1.21; do not track packets that the client cannot render.
+      return;
+    }
+    this.serverLinks = packet.getServerLinks().stream()
+        .map(ConnectedPlayer::toApiServerLink)
+        .filter(Objects::nonNull)
+        .toList();
+  }
+
+  private static @Nullable ServerLink toApiServerLink(
+      final ClientboundServerLinksPacket.ServerLink link) {
+    try {
+      if (link.id() >= 0) {
+        final ServerLink.Type[] types = ServerLink.Type.values();
+        if (link.id() >= types.length) {
+          return null;
+        }
+        return ServerLink.serverLink(types[link.id()], link.url());
+      }
+      final ComponentHolder displayName = link.displayName();
+      if (displayName == null) {
+        return null;
+      }
+      return ServerLink.serverLink(displayName.getComponent(), link.url());
+    } catch (final IllegalArgumentException e) {
+      // The backend server sent a link that cannot be represented by the API; it is
+      // forwarded to the client as-is, but it cannot be exposed to plugins.
+      return null;
+    }
   }
 
   @Override
